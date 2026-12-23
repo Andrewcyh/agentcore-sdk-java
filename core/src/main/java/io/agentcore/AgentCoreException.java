@@ -30,7 +30,7 @@ public class AgentCoreException extends RuntimeException {
         return summary() + (serviceMessage == null ? "" : ", message=" + serviceMessage);
     }
     /** Only accepts a service message field, never a response or exception dump. */
-    private static String safeMessage(String value) {
+    protected static String safeMessage(String value) {
         if (value == null || value.isBlank()) return null;
         String text = value.replaceAll("[\\x00-\\x1f\\x7f]+", " ")
             .replaceAll("(?i)\\b(?:authorization|api[ _-]?key(?:\\s+provided)?|"

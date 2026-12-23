@@ -9,6 +9,7 @@
 | 你想做什么 | 入口 |
 | --- | --- |
 | 连接平台上的模型、MCP 和 Skill | [云端资源](#使用云端资源) |
+| 在云端 Sandbox 执行命令、读写文件 | [工具 Sandbox](#在云上调用工具-sandbox) |
 | 在本地调用高代码 Agent 的平台模型和 MCP | [本地调试](#本地调试高代码-agent) |
 | 在部署时选择模型、模版、MCP 和 Skill | [环境变量配置](#通过环境变量选择资源) |
 | 使用自己的模型、MCP 或本地 Skill | [自定义资源](#使用自定义资源) |
@@ -45,7 +46,7 @@
 
 | artifactId | 用途 |
 | --- | --- |
-| `agentcore-sdk` | Model、MCP、Skill、Memory、Credential |
+| `agentcore-sdk` | Model、MCP、Skill、Memory、Credential、Sandbox |
 | `agentcore-sdk-server` | AG-UI、OpenAI Chat Completions 服务 |
 | `agentcore-sdk-spring-ai` | Spring AI |
 | `agentcore-sdk-langchain4j` | LangChain4j |
@@ -89,6 +90,25 @@ public class QuickStart {
 完整示例见 [CloudResources.java](examples/src/main/java/example/CloudResources.java)。
 
 将托管 MCP 服务名称传给 `core.mcp()`，SDK 会自动选择协议。使用 `listTools()` 查看可用工具，使用 `callTool()` 调用工具。
+
+### 在云上调用工具 Sandbox
+
+工具 Sandbox 仅适用于部署在 AgentCore 云上运行环境中的 Agent。使用当前会话的 `sessionId` 和工具环境的 `environmentId` 创建 `Sandbox`。环境变量 `AGENTCORE_RUNTIME_MANAGER_GATEWAY_ADDRESS` 只填写 AI 网关基础地址（如 `http://gateway.example.com`），SDK 会自动拼接 `/tools/process.Process/Start` 等路径。
+
+```java
+import io.agentcore.runtime.Sandbox;
+
+var sandbox = new Sandbox(sessionId, environmentId);
+var result = sandbox.commands().run("pwd").block();
+System.out.println(result.stdout());
+var entries = sandbox.filesystem().list("/tmp").block();
+```
+
+`run` 返回标准输出、标准错误和退出码，即使命令以非零状态退出也会返回这三项。默认超时为 30 秒，可用 `run("pwd", new Sandbox.RunOptions("/work", 5_000))` 指定工作目录和毫秒超时。文件操作使用 Sandbox 内的绝对路径，支持 `list`、`stat`、`read`、`write`、`mkdir`、`remove` 和 `rename`。读写文件使用 `byte[]`。
+
+调用失败时，使用 `io.agentcore.runtime.SandboxException` 的 `code()` 判断 SDK 错误分类。`getMessage()` 提供安全摘要，`status()` 记录收到的 HTTP 状态，`upstreamCode()` 保留上游提供的结构化错误码，例如 `ENOENT`、`EACCES` 或 `invalid_argument`，没有时返回 `null`。
+
+SDK 不自动重试工具操作。`NotForwarded` 表示网关未转发请求，此时遇到 429、503 或 504 可稍后重试，若有 `retryAfter()` 请遵循该值。`OutcomeUnknown` 表示命令或文件修改可能已经执行，重试前请先核对结果。取消 Reactor 订阅会中断本地请求，已发出的操作仍可能执行。
 
 ### 本地调试高代码 Agent
 
