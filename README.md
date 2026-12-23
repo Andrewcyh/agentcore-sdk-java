@@ -104,7 +104,9 @@ System.out.println(result.stdout());
 var entries = sandbox.filesystem().list("/tmp").block();
 ```
 
-`run` 返回标准输出、标准错误和退出码，即使命令以非零状态退出也会返回这三项。默认超时为 30 秒，可用 `run("pwd", new Sandbox.RunOptions("/work", 5_000))` 指定工作目录和毫秒超时。文件操作使用 Sandbox 内的绝对路径，支持 `list`、`stat`、`read`、`write`、`mkdir`、`remove` 和 `rename`。读写文件使用 `byte[]`。
+`run` 默认超时为 5 分钟，包含等待 Sandbox 就绪的时间。可用 `run("pwd", new Sandbox.RunOptions("/work", 5_000))` 指定工作目录和毫秒超时，传 `0` 也使用默认值。命令以非零状态退出时，仍会返回标准输出、标准错误和退出码。
+
+文件操作使用 Sandbox 内的绝对路径，支持 `list`、`stat`、`read`、`write`、`mkdir`、`remove` 和 `rename`。读写文件使用 `byte[]`。
 
 调用失败时，使用 `io.agentcore.runtime.SandboxException` 的 `code()` 判断 SDK 错误分类。`getMessage()` 提供安全摘要，`status()` 记录收到的 HTTP 状态，`upstreamCode()` 保留上游提供的结构化错误码，例如 `ENOENT`、`EACCES` 或 `invalid_argument`，没有时返回 `null`。
 

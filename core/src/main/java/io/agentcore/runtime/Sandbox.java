@@ -22,7 +22,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** Commands and files in a session's tool Sandbox, available only in the AgentCore cloud runtime. */
 public final class Sandbox {
-    /** A null cwd uses the default working directory. Zero selects the 30-second default timeout. */
+    /** A null cwd uses the default working directory. Zero selects the 5-minute default timeout. */
     public record RunOptions(String cwd, int timeoutMs) {}
     public record CommandResult(String stdout, String stderr, int exitCode) {}
     /** Type is file, directory or symlink. */
@@ -54,7 +54,7 @@ public final class Sandbox {
         public Mono<CommandResult> run(String command, RunOptions options) {
             if (options.timeoutMs() < 0)
                 throw new SandboxException("InvalidArgument", "timeoutMs must be nonnegative", null);
-            int timeout = options.timeoutMs() == 0 ? 30_000 : options.timeoutMs();
+            int timeout = options.timeoutMs() == 0 ? 300_000 : options.timeoutMs();
             var process = new LinkedHashMap<String, Object>();
             process.put("cmd", "/bin/bash");
             process.put("args", List.of("-l", "-c", command));

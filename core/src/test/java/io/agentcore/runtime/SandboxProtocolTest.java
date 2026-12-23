@@ -61,7 +61,7 @@ class SandboxProtocolTest {
 
         response = stream(Map.of());
         assertEquals(0, sandbox.commands().run("pwd").block().exitCode());
-        assertEquals("30000", request.headers.getFirst("Connect-Timeout-Ms"));
+        assertEquals("300000", request.headers.getFirst("Connect-Timeout-Ms"));
         var body = Json.read(new String(request.body, 5, request.body.length - 5, UTF_8));
         assertFalse(Json.object(body.get("process")).containsKey("cwd"));
     }
